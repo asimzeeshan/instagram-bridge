@@ -28,7 +28,7 @@ idna==3.20
     # via
     #   anyio
     #   requests
-instagrapi==3.2.19
+instagrapi==3.2.24
     # via -r requirements.in
 opentelemetry-api==1.45.2
     # via fastapi
