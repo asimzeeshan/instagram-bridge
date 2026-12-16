@@ -12,6 +12,7 @@ services:
       - VIRTUAL_PORT=8000
     volumes:
       - ./data:/data
+      - ./media:/media
     ports:
       - "${PORT:-8000}:8000"
     logging:

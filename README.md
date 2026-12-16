@@ -11,6 +11,9 @@ No scraping. No headless browsers. Just a lightweight FastAPI service that talks
 | `GET` | `/health` | Health check |
 | `GET` | `/post/{shortcode}` | Fetch post data (caption, author, media URLs, likes, comments) |
 | `GET` | `/user/{username}` | Fetch user profile (bio, followers, media count, verified status) |
+| `GET` | `/user/{username}/posts?amount=6` | Latest posts of an account, newest first (shortcode, caption, media URL, counts) |
+| `GET` | `/user/{username}/stories` | Currently live stories of an account (needs a logged-in session) |
+| `GET` | `/download/{shortcode}` | Download a post's media (every item of an album) to `media/<date>/` |
 | `GET` | `/docs` | Interactive Swagger docs |
 
 ### Example: Fetch a post
@@ -79,9 +82,30 @@ If you're running [nginx-proxy-automation](https://github.com/evertramos/nginx-p
 ## How it works
 
 - Uses `instagrapi` to authenticate with Instagram's private API
-- Session is persisted to `data/session.json` so you don't re-login on every restart
-- If the session expires, it automatically performs a fresh login
+- Session is persisted to `data/session.json`. On startup the saved session is checked first
+  and reused as-is; a password login happens only when there is no session or Instagram rejects it
+- If a request hits an expired session, it logs in again once and retries the request
+- A failed login never crashes the container (a restart loop of logins is what gets accounts
+  locked); requests fail until the session is fixed
+- Downloaded media goes to `media/<date>/` (volume-mounted, gitignored)
 - Runs as a single FastAPI/Uvicorn process inside a slim Python 3.11 Docker container
+
+## When Instagram refuses the password login
+
+Instagram sometimes rejects instagrapi's password login from servers (for example
+`HTTP 401` on `launcher/sync`, or "Instagram did not return the password encryption key"),
+or asks for a challenge a headless container cannot answer. Create the session from a
+browser instead:
+
+1. Log in to instagram.com in a desktop browser with the account from `.env`.
+2. DevTools > Application > Cookies > `https://www.instagram.com`, filter `sessionid`,
+   click the row and copy the full value from the panel below the table.
+3. From the repo folder, in a real terminal: `./scripts/login-with-sessionid.sh`, and paste the
+   value at the prompt (it is not echoed).
+
+The script makes one login request, keeps the previous session as
+`data/session.json.prev-<timestamp>`, and restarts the container. Don't retry password
+logins in a loop while you sort it out.
 
 ## Notes
 

@@ -16,3 +16,7 @@ docker-compose*.yml
 # keep the logs folder (the app writes there), not its contents
 logs/*
 !logs/.gitkeep
+# never bake sessions or downloaded media into the image
+data/
+media/
+scripts/
